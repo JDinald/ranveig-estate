@@ -1,0 +1,42 @@
+{
+ "stone": {
+  "file": "stone.jpg",
+  "tile": 4.0,
+  "strength": 0.3
+ },
+ "concrete": {
+  "file": "concrete.jpg",
+  "tile": 5.0,
+  "strength": 0.25
+ },
+ "plain": {
+  "file": "plain.jpg",
+  "tile": 5.0,
+  "strength": 0.22
+ },
+ "rock": {
+  "file": "rock.jpg",
+  "tile": 5.0,
+  "strength": 0.5
+ },
+ "metal": {
+  "file": "metal.jpg",
+  "tile": 3.0,
+  "strength": 0.18
+ },
+ "wood": {
+  "file": "wood.jpg",
+  "tile": 2.4,
+  "strength": 0.3
+ },
+ "cloth": {
+  "file": "cloth.jpg",
+  "tile": 2.6,
+  "strength": 0.14
+ },
+ "armour": {
+  "file": "armour.jpg",
+  "tile": 0.8,
+  "strength": 0.6
+ }
+}
