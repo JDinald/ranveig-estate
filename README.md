@@ -1,5 +1,9 @@
 # House Ranveig: main estate
 
+**Open it: https://jdinald.github.io/ranveig-estate/** (по-русски: https://jdinald.github.io/ranveig-estate/#ru)
+
+![A cut through the whole estate: seven tiers under a dome, around a lift shaft shaped like a gilded tree](readme/01-section.jpg)
+
 An interactive 3D cutaway of the main estate of House Ranveig: an underground town for
 about 2,000 people, in seven tiers around a lift shaft shaped like a gilded tree. It is a
 map for a home tabletop campaign, drawn in the browser with three.js.
@@ -11,6 +15,10 @@ The page is in English and Russian; the switch is at the top, and a link ending 
 
 Интерактивная 3D-модель главного поместья Дома Ранвейг в разрезе, для домашней настольной
 кампании. Неофициальная фанатская работа.
+
+![The dome from outside, under the banded planet](readme/03-outside.jpg)
+
+![The duelling floor at the foot of the lift tree](readme/09-duelling-floor.jpg)
 
 Open `index.html` through a web server (the page loads its models with `fetch`, so
 opening the file directly does not work).
