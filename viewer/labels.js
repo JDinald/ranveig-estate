@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { FOOT, LEVELS, TIERS, tier } from '../layout.js';
+import { label, russian, say } from './lang.js';
 import { places } from './materials.js';
 
 export class Labels {
@@ -14,7 +15,6 @@ export class Labels {
     this.items = places.map(r => {
       const el = document.createElement('div');
       el.className = `name ${r.origin ?? 'way'}`;
-      el.textContent = r.name;
       el.setAttribute('aria-hidden', 'true');          // the room list says the same
       this.box.append(el);
       return { r, el, w: 0, h: 0, rank: (r.origin ? 1e5 : 0) + r.area };
@@ -25,13 +25,19 @@ export class Labels {
       el.className = 'numeral';
       el.tabIndex = -1;
       el.setAttribute('aria-hidden', 'true');
-      el.title = L.name;
       el.textContent = L.label;
       el.addEventListener('click', () => onLevel(L.id));
       this.box.append(el);
       const ts = TIERS.filter(t => t.level === L.id);
-      return { el, top: ts[0], low: ts[ts.length - 1] };
+      return { el, L, top: ts[0], low: ts[ts.length - 1] };
     });
+    this.rename();
+  }
+
+  /** Write the names in the language that is on. */
+  rename() {
+    for (const it of this.items) { it.el.textContent = label(it.r); it.w = 0; }
+    for (const n of this.numerals) n.el.title = say('levels', n.L);
   }
 
   measure() { for (const it of this.items) { it.w = it.el.offsetWidth; it.h = it.el.offsetHeight; } }
@@ -44,6 +50,7 @@ export class Labels {
     const p = new THREE.Vector3(), q = new THREE.Vector3(), taken = [];
     const onCut = s.cutZ !== null && camera.position.z > s.cutZ;
     const px = v => { v.project(camera); v.x = (v.x + 1) * w / 2; v.y = (1 - v.y) * h / 2; return v; };
+    const slack = russian() ? 1.2 : 1;                 // Russian names are longer: a plate may stand a little beyond its room
     let named = false;                                 // the one Atrium beside the open tree
     const order = this.items.map(it => ({ it, rank: it.r.id === s.chosen ? 1e9 : it.r.id === s.hovered ? 1e8 : it.rank })).sort((a, b) => b.rank - a.rank);
     for (const { it, rank } of order) {
@@ -72,7 +79,7 @@ export class Labels {
           }
         }
         on = p.z < 1 && b[2] > 0 && b[0] < w && b[3] > 0 && b[1] < h
-          && (special || (size * scale > it.w && free(b)));
+          && (special || (size * scale * slack > it.w && free(b)));
         if (on && beside && !above) named = true;
         if (on) { taken.push(b); el.style.transform = `translate(${(p.x - it.w / 2).toFixed(1)}px, ${(p.y - it.h / 2).toFixed(1)}px)`; }
       }

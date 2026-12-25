@@ -18,6 +18,9 @@
   --left: 292px;
   color-scheme: dark;
 }
+/* Marcellus has no Cyrillic; Forum is cut after the same Roman inscriptions */
+html[lang="ru"] { --display: 'Forum', 'Palatino Linotype', Palatino, Georgia, serif; }
+html[lang="ru"] .en, html[lang="en"] .ru { display: none; }
 *, *::before, *::after { box-sizing: border-box; min-width: 0; }
 html, body { height: 100%; margin: 0; }
 body { position: relative; overflow: hidden; background: var(--night); color: var(--text); font: 400 16px/1.42 var(--body); -webkit-text-size-adjust: 100%; }
@@ -54,6 +57,13 @@ button { font: inherit; color: inherit; background: none; border: 0; border-radi
 .device { flex: none; width: 44px; height: 44px; color: var(--gilt); }
 #title h1 { font: 400 23px/1.05 var(--display); }
 #title h1 span { display: block; }
+
+/* language: above the loading screen too */
+#lang { position: fixed; z-index: 11; top: var(--gap); right: var(--gap); display: flex; background: var(--slate); border: 1px solid var(--gilt-dim); }
+#lang button { width: 38px; height: 34px; font: 500 15px/1 var(--body); color: var(--soft); }
+#lang button + button { border-left: 1px solid var(--gilt-dim); }
+#lang button:hover { color: var(--gilt); }
+#lang button[aria-pressed="true"] { background: var(--jade); color: var(--cream); }
 
 /* views: banners that hang from the top edge, the raised one is jade */
 #tabs { position: absolute; top: 0; left: calc(var(--left) + var(--gap) * 2); right: var(--gap); display: flex; justify-content: center; gap: 5px; }
@@ -223,6 +233,7 @@ input[type="range"]:disabled { opacity: 0.4; cursor: default; }
 @media (max-width: 1180px) and (min-width: 901px) {
   :root { --left: 256px; }
   #tabs button { width: 88px; }
+  #tabs { right: 96px; }
   #card, #people, #credits { width: 312px; }
 }
 
@@ -233,6 +244,9 @@ input[type="range"]:disabled { opacity: 0.4; cursor: default; }
   .device { width: 32px; height: 32px; }
   #title h1 { font-size: 20px; white-space: nowrap; }
   #title h1 span { display: inline; }
+  #lang { top: 0; right: 0; background: none; border: 0; }
+  #lang button { width: 42px; height: 50px; }
+  #lang button + button { border: 0; }
   #tabs { top: 50px; left: 0; right: 0; gap: 3px; padding: 0 6px; border-top: 1px solid var(--gilt-dim); }
   #tabs button { flex: 1 1 0; max-width: 130px; width: auto; height: 48px; font-size: 16px; }
   #tabs button[aria-pressed="true"] { height: 54px; padding-bottom: 12px; }
@@ -265,6 +279,7 @@ input[type="range"]:disabled { opacity: 0.4; cursor: default; }
   #debug { top: 116px; left: 10px; right: auto; max-width: calc(100% - 20px); }
   .name { font-size: 13px; }
 }
+@media (max-width: 560px) { #title h1 { font-size: 17px; } #title h1 span { display: block; } html[lang="ru"] #tabs button { font-size: 15px; } }
 /* a phone on its side: sheets stand at the right */
 @media (max-width: 900px) and (max-height: 500px) {
   #rooms, #view, #card, #people, #credits { left: auto; width: 320px; max-height: calc(100% - 158px); }

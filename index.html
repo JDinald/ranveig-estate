@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>House Ranveig: main estate</title>
-<meta name="claude:search" content="An interactive 3D model of the main estate of House Ranveig, an underground town for about 2,000 people in seven tiers around a lift shaft shaped like a gilded tree, under a dome on an airless moon. Orbit a cut through the whole house, open one tier from above, step inside a room, see the dome from outside, and read what each of 58 rooms holds and whether it comes from the GM's picture or was added. A stylised, hand-painted low-poly look with small figures at work. A dollhouse map for a tabletop campaign.">
+<meta name="claude:search" content="An interactive 3D model of the main estate of House Ranveig, an underground town for about 2,000 people in seven tiers around a lift shaft shaped like a gilded tree, under a dome on an airless moon. Orbit a cut through the whole house, open one tier from above, step inside a room, see the dome from outside, and read what each of 58 rooms holds and whether it comes from the GM's picture or was added. A stylised, hand-painted low-poly look with small figures at work. A dollhouse map for a tabletop campaign. The page is in English and Russian.">
 <meta name="description" content="An interactive 3D cutaway of the main estate of House Ranveig: an underground town in seven tiers around a lift shaft shaped like a gilded tree. An unofficial fan-made map for a home tabletop campaign.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="House Ranveig: main estate">
@@ -12,6 +12,29 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
 <link rel="stylesheet" href="style.css">
+<script>
+// The language, before anything is drawn: #ru or #en in the address, then what this tab or this visitor used last, then the browser's.
+// The switch works from here on, so it does not wait for main.js, which hears of a change through the event "lang".
+(() => {
+  const root = document.documentElement, ok = l => (l === 'ru' || l === 'en' ? l : null), titles = { en: document.title, ru: 'Дом Ранвейг: главное поместье' };
+  const store = n => { try { return window[n]; } catch { return null; } }, read = n => { try { return ok(store(n).getItem('estate-lang')); } catch { return null; } };
+  const keep = (n, l) => { try { store(n).setItem('estate-lang', l); } catch { /* the choice lasts as long as the page */ } };
+  const asked = () => ok(location.hash.slice(1));
+  const press = () => { for (const b of document.querySelectorAll('#lang button')) b.setAttribute('aria-pressed', String(b.dataset.lang === root.lang)); };
+  const use = l => {
+    keep('sessionStorage', l);
+    if (root.lang === l) return;
+    root.lang = l; document.title = titles[l]; press();
+    dispatchEvent(new Event('lang'));
+  };
+  use(asked() ?? read('sessionStorage') ?? read('localStorage') ?? (/^ru\b/i.test((navigator.languages ?? [])[0] ?? navigator.language ?? '') ? 'ru' : 'en'));
+  addEventListener('hashchange', () => { if (asked()) use(asked()); });
+  document.addEventListener('click', e => { const b = e.target.closest?.('#lang button'); if (b) { keep('localStorage', b.dataset.lang); use(b.dataset.lang); } });
+  document.addEventListener('DOMContentLoaded', press);
+  // Fonts come from another server. A link in the markup would hold everything back while that server is slow.
+  document.head.append(Object.assign(document.createElement('link'), { id: 'letters', rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Forum&family=Marcellus&display=swap' }));
+})();
+</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module" src="./main.js" onerror="document.documentElement.classList.add('broken')"></script>
 </head>
@@ -29,6 +52,10 @@
   </symbol>
 </svg>
 
+<div id="lang" role="group" aria-label="Language / Язык">
+  <button type="button" data-lang="en" lang="en" title="English" aria-pressed="true">EN</button><button type="button" data-lang="ru" lang="ru" title="Русский" aria-pressed="false">RU</button>
+</div>
+
 <!-- The loading screen needs nothing but this file and style.css: it is there before the 3D library is. main.js takes it away. -->
 <div id="loading">
   <div class="medal" aria-hidden="true">
@@ -37,15 +64,15 @@
       <svg><use href="#device"></use></svg><svg><use href="#device"></use></svg><svg><use href="#device"></use></svg><svg><use href="#device"></use></svg>
     </div>
   </div>
-  <p class="house">House Ranveig: <span>main estate</span></p>
+  <p class="house"><span class="en" lang="en">House Ranveig: main estate</span><span class="ru" lang="ru">Дом Ранвейг: главное поместье</span></p>
   <div id="load" role="status">
-    <p id="load-text">Opening the estate</p>
+    <p id="load-text"><span class="en" lang="en">Opening the estate</span><span class="ru" lang="ru">Открываем поместье</span></p>
     <div id="load-bar" aria-hidden="true"></div>
     <p id="load-bad" hidden></p>
-    <p id="load-slow">Still waiting for the 3D library from cdn.jsdelivr.net. If nothing happens, check the connection and reload.</p>
-    <p id="load-broken">The page's program or the 3D library from cdn.jsdelivr.net did not arrive. Check the connection and reload.</p>
+    <p id="load-slow"><span class="en" lang="en">Still waiting for the 3D library from cdn.jsdelivr.net. If nothing happens, check the connection and reload.</span><span class="ru" lang="ru">Всё ещё ждём 3D-библиотеку с cdn.jsdelivr.net. Если ничего не меняется, проверьте соединение и перезагрузите страницу.</span></p>
+    <p id="load-broken"><span class="en" lang="en">The page's program or the 3D library from cdn.jsdelivr.net did not arrive. Check the connection and reload.</span><span class="ru" lang="ru">Программа страницы или 3D-библиотека с cdn.jsdelivr.net не загрузилась. Проверьте соединение и перезагрузите страницу.</span></p>
   </div>
-  <noscript><p id="noscript">This model needs JavaScript.</p></noscript>
+  <noscript><p id="noscript"><span lang="en">This model needs JavaScript.</span><br><span lang="ru">Этой модели нужен JavaScript.</span></p></noscript>
 </div>
 
 <div id="stage" inert></div>
@@ -53,15 +80,15 @@
 <div id="ui" inert>
   <header id="title">
     <svg class="device" aria-hidden="true"><use href="#device"></use></svg>
-    <h1>House Ranveig: <span>main estate</span></h1>
+    <h1><span data-t="house">House Ranveig:</span> <span data-t="estate">main estate</span></h1>
   </header>
 
-  <nav id="tabs" aria-label="Views">
-    <button type="button" id="view-section" data-view="section" aria-pressed="true">Section</button>
-    <button type="button" id="view-angled" data-view="angled" aria-pressed="false">Angled</button>
-    <button type="button" id="view-plan" data-view="plan" aria-pressed="false">Plan</button>
-    <button type="button" id="view-outside" data-view="outside" aria-pressed="false">Outside</button>
-    <button type="button" id="view-inside" data-view="inside" aria-pressed="false">Inside</button>
+  <nav id="tabs" aria-label="Views" data-t-label="views">
+    <button type="button" id="view-section" data-view="section" aria-pressed="true" data-t="section">Section</button>
+    <button type="button" id="view-angled" data-view="angled" aria-pressed="false" data-t="angled">Angled</button>
+    <button type="button" id="view-plan" data-view="plan" aria-pressed="false" data-t="plan">Plan</button>
+    <button type="button" id="view-outside" data-view="outside" aria-pressed="false" data-t="outside">Outside</button>
+    <button type="button" id="view-inside" data-view="inside" aria-pressed="false" data-t="inside">Inside</button>
   </nav>
 
   <div id="under-tabs">
@@ -74,22 +101,22 @@
 
   <p id="hint"></p>
 
-  <aside id="rooms" class="panel" aria-label="Levels and rooms">
+  <aside id="rooms" class="panel" aria-label="Levels and rooms" data-t-label="rooms-panel">
     <div class="find">
-      <label for="search">Find a room</label>
-      <input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="Library, kitchen, reactor">
+      <label for="search" data-t="find">Find a room</label>
+      <input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="Library, kitchen, reactor" data-t-hint="find-hint">
     </div>
     <div id="tree"></div>
     <div id="more">
-      <button type="button" id="open-people">Who lives here</button>
-      <button type="button" id="open-credits">Credits</button>
+      <button type="button" id="open-people" data-t="open-people">Who lives here</button>
+      <button type="button" id="open-credits" data-t="credits">Credits</button>
     </div>
   </aside>
 
   <section id="card" class="panel" aria-labelledby="card-name" hidden>
     <header>
       <p id="card-level"></p>
-      <button type="button" id="card-close" class="close" aria-label="Close the room card"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3L13 13M13 3L3 13"></path></svg></button>
+      <button type="button" id="card-close" class="close" aria-label="Close the room card" data-t-label="close-card"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3L13 13M13 3L3 13"></path></svg></button>
       <h2 id="card-name" tabindex="-1"></h2>
     </header>
     <p id="card-origin"></p>
@@ -97,16 +124,16 @@
     <div id="card-text"></div>
     <div class="card-nav">
       <button type="button" id="card-inside" class="primary">Step inside</button>
-      <button type="button" id="card-prev">Previous</button>
-      <button type="button" id="card-next">Next</button>
+      <button type="button" id="card-prev" data-t="previous">Previous</button>
+      <button type="button" id="card-next" data-t="next">Next</button>
     </div>
   </section>
 
   <section id="people" class="panel" aria-labelledby="people-title" hidden>
     <header>
       <p id="people-total"></p>
-      <button type="button" id="people-close" class="close" aria-label="Close who lives here"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3L13 13M13 3L3 13"></path></svg></button>
-      <h2 id="people-title">Who lives here</h2>
+      <button type="button" id="people-close" class="close" aria-label="Close who lives here" data-t-label="close-people"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3L13 13M13 3L3 13"></path></svg></button>
+      <h2 id="people-title" data-t="open-people">Who lives here</h2>
     </header>
     <ul id="people-list"></ul>
     <p id="people-beds"></p>
@@ -114,37 +141,37 @@
 
   <section id="credits" class="panel" aria-labelledby="credits-title" hidden>
     <header>
-      <p>Work by others in this model</p>
-      <button type="button" id="credits-close" class="close" aria-label="Close the credits"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3L13 13M13 3L3 13"></path></svg></button>
-      <h2 id="credits-title">Credits</h2>
+      <p data-t="credits-sub">Work by others in this model</p>
+      <button type="button" id="credits-close" class="close" aria-label="Close the credits" data-t-label="close-credits"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3L13 13M13 3L3 13"></path></svg></button>
+      <h2 id="credits-title" data-t="credits">Credits</h2>
     </header>
     <ul id="credits-list"></ul>
   </section>
 
-  <section id="view" class="panel" aria-label="What is shown">
+  <section id="view" class="panel" aria-label="What is shown" data-t-label="shown">
     <div class="slide" id="cut-row">
-      <button type="button" class="switch" id="sw-cut" aria-pressed="true">Cut</button>
-      <input id="cut" type="range" aria-label="Where the cut runs, from front to back">
+      <button type="button" class="switch" id="sw-cut" aria-pressed="true" data-t="cut">Cut</button>
+      <input id="cut" type="range" aria-label="Where the cut runs, from front to back" data-t-label="cut-where">
       <div class="stops" id="cut-stops"></div>
     </div>
     <div class="slide" id="spread-row">
-      <label for="spread">Pull tiers apart</label>
+      <label for="spread" data-t="spread">Pull tiers apart</label>
       <input id="spread" type="range" min="0" max="1" step="0.01" value="0">
     </div>
     <div class="switches">
-      <button type="button" class="switch" id="sw-origin" aria-pressed="false">Show origin</button>
-      <button type="button" class="switch" id="sw-labels" aria-pressed="true">Names</button>
-      <button type="button" class="switch" id="sw-dome" aria-pressed="true">Dome and ground</button>
-      <button type="button" class="switch" id="sw-bloom" aria-pressed="true">Glow</button>
-      <button type="button" class="switch" id="sw-motion" aria-pressed="true">Motion</button>
-      <button type="button" id="reset">Reset</button>
+      <button type="button" class="switch" id="sw-origin" aria-pressed="false" data-t="origin">Show origin</button>
+      <button type="button" class="switch" id="sw-labels" aria-pressed="true" data-t="names">Names</button>
+      <button type="button" class="switch" id="sw-dome" aria-pressed="true" data-t="dome">Dome and ground</button>
+      <button type="button" class="switch" id="sw-bloom" aria-pressed="true" data-t="glow">Glow</button>
+      <button type="button" class="switch" id="sw-motion" aria-pressed="true" data-t="motion">Motion</button>
+      <button type="button" id="reset" data-t="reset">Reset</button>
     </div>
   </section>
 
-  <nav id="dock" aria-label="Panels">
-    <button type="button" data-sheet="rooms" aria-expanded="false" aria-controls="rooms">Rooms</button>
-    <button type="button" data-sheet="view" aria-expanded="false" aria-controls="view">Show</button>
-    <button type="button" data-sheet="people" aria-expanded="false" aria-controls="people">People</button>
+  <nav id="dock" aria-label="Panels" data-t-label="panels">
+    <button type="button" data-sheet="rooms" aria-expanded="false" aria-controls="rooms" data-t="dock-rooms">Rooms</button>
+    <button type="button" data-sheet="view" aria-expanded="false" aria-controls="view" data-t="dock-view">Show</button>
+    <button type="button" data-sheet="people" aria-expanded="false" aria-controls="people" data-t="dock-people">People</button>
   </nav>
 
   <pre id="debug" hidden></pre>

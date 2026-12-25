@@ -10,6 +10,7 @@
 //   viewer/camera.js     orbit and walk, framing
 //   viewer/labels.js     names in the model
 //   viewer/panels.js     room list, card, people
+//   viewer/lang.js       the texts in the language that is on; viewer/ru.js holds the Russian ones
 
 import * as THREE from 'three';
 import { FOOT, ROCK, SECTION_Z, BOTTOM, TIERS, ROOMS, VOIDS, LEVELS, tier } from './layout.js';
@@ -18,6 +19,7 @@ import { createModel, cull, loadAll, loadSurfaceDetail } from './viewer/model.js
 import { places, setBand, setCut, setLift, setNotch, tintPlace } from './viewer/materials.js';
 import { Picture } from './viewer/picture.js';
 import { Rig, fit } from './viewer/camera.js';
+import { onLang, russian, say, t, translatePage } from './viewer/lang.js';
 import { Labels } from './viewer/labels.js';
 import { buildCredits } from './viewer/credits.js';
 import { $, buildPeople, buildTree, drawCard, drawTree, el, firstHit, tiersOf } from './viewer/panels.js';
@@ -275,7 +277,7 @@ function setView(v) {
   if (v === 'inside' && !placeById[state.room]) {
     if (narrow()) state.sheet = 'rooms';
     apply();
-    return tell('Choose a room first, then step inside it.');
+    return tell(() => t('chooseFirst'));
   }
   const was = state.view;
   if (was === 'inside' && v === state.before?.view) return stepOut();      // back to where the user came from
@@ -397,14 +399,19 @@ function setHover(id) {
 }
 
 let quiet = 0;
+let remark = null;                                     // writes the notice that stands now, again when the language changes
+/** text: a function, so that the notice can be written again in the other language. */
 function tell(text, sticky = false, undo = null) {
-  clearTimeout(quiet);
   const n = $('notice');
   if (!sticky && !n.hidden && n.querySelector('button')) return;      // a passing remark does not wipe what waits for an answer
-  n.replaceChildren(text);
-  if (undo) n.append(el('button', { type: 'button', textContent: 'Undo', onclick: () => { n.hidden = true; undo(); } }));
-  if (sticky) n.append(el('button', { type: 'button', textContent: 'Close', onclick: () => { n.hidden = true; load.undo = []; } }));
-  else quiet = setTimeout(() => { n.hidden = true; }, 4500);
+  clearTimeout(quiet);
+  remark = () => {
+    n.replaceChildren(text());
+    if (undo) n.append(el('button', { type: 'button', textContent: t('undo'), onclick: () => { n.hidden = true; undo(); } }));
+    if (sticky) n.append(el('button', { type: 'button', textContent: t('close'), onclick: () => { n.hidden = true; load.undo = []; } }));
+  };
+  remark();
+  if (!sticky) quiet = setTimeout(() => { n.hidden = true; }, 4500);
   n.hidden = false;
 }
 
@@ -421,7 +428,7 @@ function apply() {
   $('card').hidden = !state.room || (narrow() && !!state.sheet);
   if (state.room && $('card').dataset.room !== state.room) drawCard(state.room);
   $('card').dataset.room = state.room ?? '';
-  $('card-inside').textContent = state.view === 'inside' ? 'Step out' : 'Step inside';
+  $('card-inside').textContent = t(state.view === 'inside' ? 'stepOut' : 'stepIn');
   for (const id of ['people', 'credits']) $(id).hidden = state.side !== id || !!state.room;
   $('ui').classList.toggle('side', !!state.room || !!state.side);
 
@@ -443,10 +450,15 @@ function apply() {
 
 // ---------------------------------------------------------------- links
 
+const isLang = id => id === 'ru' || id === 'en';
 let linked = false;                                    // the link in the address has been read
 function writeHash() {
   if (!linked) return;
-  const want = state.room ?? (state.focus || '');
+  const want = state.room ?? (state.focus || ''), now = location.hash.slice(1);
+  if (!want && isLang(now)) {                          // a link to a language stays as it is, and follows the switch
+    if (now !== document.documentElement.lang) try { history.replaceState(null, '', `#${document.documentElement.lang}`); } catch { /* the frame forbids it */ }
+    return;
+  }
   if (decodeURIComponent(location.hash.slice(1)) === want || (!want && location.hash.startsWith('#debug'))) return;
   try { history.replaceState(null, '', want ? `#${want}` : location.pathname + location.search); } catch { try { location.hash = want; } catch { /* the frame forbids it */ } }
 }
@@ -454,6 +466,7 @@ function writeHash() {
 function readHash(first = false) {
   let id = '';
   try { id = decodeURIComponent(location.hash.slice(1)); } catch { /* a broken link: show the start */ }
+  if (isLang(id)) return;                              // index.html has seen to it
   if (id === 'debug' || id === 'debug-lit') {          // debug-lit adds stand-ins for lit pieces, when the page starts with it
     state.debug = true; if (first) load.standIn = id === 'debug-lit'; if (!first) apply();
     return;
@@ -500,14 +513,15 @@ function placeAt(p) {
 function wire() {
   for (const b of $('tabs').children) b.addEventListener('click', () => setView(b.dataset.view));
   $('cut').min = -(FOOT.z1 + ROCK); $('cut').max = -FOOT.z0; $('cut').step = 0.5;
-  for (const [name, z] of [['Front rooms', FOOT.z1 - 0.5], ['Middle', SECTION_Z], ['Back', -18.5]]) {
-    const b = el('button', { type: 'button', textContent: name, onclick: () => { setCutZ(z); if (rig.untouched) frame(); } });
+  for (const [id, z] of [['frontRooms', FOOT.z1 - 0.5], ['middle', SECTION_Z], ['back', -18.5]]) {
+    const b = el('button', { type: 'button', textContent: t(id), onclick: () => { setCutZ(z); if (rig.untouched) frame(); } });
     b.dataset.z = z;
+    b.dataset.id = id;
     $('cut-stops').append(b);
   }
   $('cut').addEventListener('input', e => setCutZ(-Number(e.target.value)));
   $('sw-cut').addEventListener('click', () => {
-    if (state.view === 'inside') return tell('The cut rests while you stand inside. It comes back as it was when you step out.');
+    if (state.view === 'inside') return tell(() => t('cutRests'));
     state.cut = !state.cut;
     apply();
   });
@@ -574,18 +588,19 @@ function drop() {
   const keep = load.keep;
   if (state.bloom && !keep.bloom) {
     state.bloom = picture.bloomOn = false;
-    load.undo.push(['the glow is off', () => { state.bloom = picture.bloomOn = keep.bloom = true; }]);
+    load.undo.push(['glowOff', () => { state.bloom = picture.bloomOn = keep.bloom = true; }]);
   } else if (picture.ratio > 0.8 && !keep.ratio) {
     const was = picture.ratio;
     picture.setRatio(Math.max(0.75, was * 0.7));
-    if (!load.undo.some(u => u[0] === 'the picture is less sharp')) load.undo.push(['the picture is less sharp', () => { keep.ratio = true; picture.setRatio(was); }]);
+    if (!load.undo.some(u => u[0] === 'lessSharp')) load.undo.push(['lessSharp', () => { keep.ratio = true; picture.setRatio(was); }]);
   } else if (load.step < 1 / 20 && !keep.step) {
     load.step = 1 / 15;
-    load.undo.push(['moving parts run less smoothly', () => { keep.step = true; load.step = 1 / 30; }]);
+    load.undo.push(['lessSmooth', () => { keep.step = true; load.step = 1 / 30; }]);
   } else return;
   load.note = load.undo.map(u => u[0]).join(' and ');
   apply();
-  tell(`This device draws the model slowly, so ${load.note}.`, true, () => { for (const u of load.undo) u[1](); load.undo = []; load.note = ''; load.late = 0; apply(); });
+  const why = load.undo.map(u => u[0]);
+  tell(() => t('slow', why.map(id => t(id))), true, () => { for (const u of load.undo) u[1](); load.undo = []; load.note = ''; load.late = 0; apply(); });
 }
 
 /** Tiers whose moving parts were in the last picture. */
@@ -713,11 +728,12 @@ const pause = ms => new Promise(ok => setTimeout(ok, ms));
 let shut = true;                                       // the loading screen covers the page
 const SHORTEST = 1200;                                 // ms from the start of the page: a quick load shows the screen properly instead of a flicker
 
-/** Take the loading screen away. bad: what went wrong; it is read on the screen first and then stays on the page. */
-async function open(bad = '', hold = 0) {
+/** Take the loading screen away. bad: a function that says what went wrong; it is read on the screen first and then stays on the page. */
+async function open(bad = null, hold = 0) {
   if (!shut) { if (bad) tell(bad, true); return; }
+  if (bad) load.lost = bad;
   shut = false;
-  if (bad) { $('load-text').hidden = true; $('load-bad').textContent = bad; $('load-bad').hidden = false; }
+  if (bad) { $('load-text').hidden = true; $('load-bad').textContent = bad(); $('load-bad').hidden = false; }
   await pause(Math.max(hold, SHORTEST - performance.now()));
   $('stage').inert = $('ui').inert = false;
   if (bad) tell(bad, true);
@@ -725,22 +741,46 @@ async function open(bad = '', hold = 0) {
   await pause(620);
   $('loading').remove();
 }
-const fail = text => open(text, 3500);
+const fail = id => open(() => t(id), 3500);
 
-/** Fonts come from another server. A link in the page's head would hold everything back while that server is slow. */
-const letters = new Promise(ok => {
-  document.head.append(el('link', { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Marcellus&display=swap', onload: ok }));
-});
+/** index.html asks for the font list. The letters of a language are fetched when they are first wanted; then the names are measured again. */
+const letters = new Promise(ok => { const l = $('letters'); if (!l || l.sheet) ok(); else l.addEventListener('load', ok); });
+function measureNames() {
+  const sample = russian() ? 'Дом Ab' : 'Ab', fonts = ['16px "Alegreya Sans"', '500 16px "Alegreya Sans"', russian() ? '16px Forum' : '16px Marcellus'];
+  for (const f of fonts) letters.then(() => document.fonts.load(f, sample)).then(() => { labels.measure(); resize(); }).catch(() => { /* the next font in the list does */ });
+}
+
+const buildList = () => buildTree({ focus: setFocus, select, hover: setHover });
+/** Every text that neither apply() nor a click writes. */
+function writeTexts() {
+  translatePage();
+  buildList();
+  buildPeople();
+  buildCredits();
+  $('legend-picture').textContent = t('legendPicture', ROOMS.filter(r => r.origin === 'picture').length);
+  $('legend-added').textContent = t('legendAdded', ROOMS.filter(r => r.origin === 'added').length);
+  $('hint').textContent = t(matchMedia('(pointer: coarse)').matches ? 'hintTouch' : 'hintMouse');
+  picture?.canvas.setAttribute('aria-label', t('canvas'));
+  for (const b of $('cut-stops').children) b.textContent = t(b.dataset.id);
+}
+
+/** The other language: every text is written again in place; the model, the view and what is open stay. */
+function relang() {
+  const seat = document.activeElement?.id, list = $('tree').scrollTop, card = $('card').scrollTop;
+  writeTexts();
+  delete $('card').dataset.room;
+  if (!$('notice').hidden) remark?.();
+  if (shut) { load.write?.(); if (load.lost) $('load-bad').textContent = load.lost(); }
+  if (linked) { labels.rename(); resize(); measureNames(); } else drawTree(state);
+  $('tree').scrollTop = list;
+  $('card').scrollTop = card;
+  if (seat && document.activeElement?.id !== seat) $(seat)?.focus({ preventScroll: true });
+}
 
 async function start() {
   $('load-slow').remove();
-  buildTree({ focus: setFocus, select, hover: setHover });
-  buildPeople();
-  buildCredits();
-  $('legend-picture').textContent = `From the GM's picture (${ROOMS.filter(r => r.origin === 'picture').length} rooms)`;
-  $('legend-added').textContent = `Added, for the GM to confirm (${ROOMS.filter(r => r.origin === 'added').length})`;
-  const coarse = matchMedia('(pointer: coarse)').matches;
-  $('hint').textContent = coarse ? 'Drag to turn, pinch to zoom, two fingers to move. Tap a room to read about it.' : 'Drag to turn, wheel to zoom, right-drag to move. Click a room to read about it.';
+  writeTexts();
+  onLang(relang);
 
   const began = performance.now();
   try {
@@ -748,13 +788,13 @@ async function start() {
   } catch (e) {
     console.error(e);
     drawTree(state);
-    return fail('This model needs WebGL 2, and this browser has it switched off or does not have it. The room list still works as a list.');
+    return fail('noWebgl');
   }
   const canvas = picture.canvas;
   canvas.tabIndex = 0;
   canvas.setAttribute('role', 'application');
-  canvas.setAttribute('aria-label', 'The model. Arrow keys move, Shift with arrow keys turns, plus and minus zoom. The room list beside it has the same rooms.');
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); tell('The graphics card dropped the model. Reload the page to bring it back.', true); });
+  canvas.setAttribute('aria-label', t('canvas'));
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); tell(() => t('lost'), true); });
 
   model = createModel();
   model.took = 0;
@@ -769,7 +809,7 @@ async function start() {
     onHover: p => { pointer = { p }; },
   });
   wire();
-  for (const f of ['16px "Alegreya Sans"', '500 16px "Alegreya Sans"', '16px Marcellus']) letters.then(() => document.fonts.load(f)).then(() => { labels.measure(); resize(); }).catch(() => { /* the next font in the list does */ });
+  measureNames();
   new ResizeObserver(resize).observe($('stage'));
   resize();
   linked = true;
@@ -792,17 +832,18 @@ async function start() {
   const detail = loadSurfaceDetail(model, picture.renderer.capabilities.getMaxAnisotropy()).then(() => { dirty = true; });
 
   // the parts, each with its own mark on the progress line; what has arrived is drawn at once
-  const marks = Object.fromEntries(PARTS.map(p => [p.id, el('i', { title: p.name })])), had = {};
+  const marks = Object.fromEntries(PARTS.map(p => [p.id, el('i')])), had = {};
   $('load-bar').append(...Object.values(marks));
   const line = $('load-text'), lost = $('load-bad');
   let last = performance.now();                        // when something last arrived
-  const watch = setInterval(() => { if (performance.now() - last > 30000) { clearInterval(watch); open('Nothing has arrived for half a minute. What is still missing appears when it comes.', 2500); } }, 1000);
-  const bad = [], missing = [];
+  const watch = setInterval(() => { if (performance.now() - last > 30000) { clearInterval(watch); open(() => t('stalled'), 2500); } }, 1000);
+  const bad = [], missing = [], names = ps => ps.map(p => say(p.tier ? 'tiers' : 'parts', p));
   let done = 0, all = 0;
   const progress = () => {
     const mb = x => (x / 1e6).toFixed(0), got = Object.values(had).reduce((s, x) => s + x, 0);
-    line.textContent = `Loading the estate: ${done} of ${PARTS.length} parts, ${mb(got)}${all >= got ? ` of ${mb(all)}` : ''} MB`;
+    line.textContent = t('progress', done, PARTS.length, mb(got), all >= got && mb(all));
   };
+  load.write = progress;
   progress();
   await loadAll(model, ({ part, state: s, got, total, error }) => {
     if (s === 'size') { all = total; return progress(); }
@@ -810,9 +851,9 @@ async function start() {
     if (s === 'loading') { had[part.id] = got; marks[part.id].style.setProperty('--k', total ? Math.min(1, got / total) : 0.5); return progress(); }
     done++;
     marks[part.id].className = s === 'failed' || s === 'missing' ? 'bad' : 'done';
-    if (s === 'failed') { bad.push(part.name); console.error(`${part.file} left out: ${error?.message ?? 'unknown error'}`); }
+    if (s === 'failed') { bad.push(part); console.error(`${part.file} left out: ${error?.message ?? 'unknown error'}`); }
     if (s === 'missing') { missing.push(part); if (!part.people || model.stats.people + Object.keys(model.stats.left).length) console.warn(`${part.file} is not there`); }
-    if (shut && (s === 'failed' || (s === 'missing' && !part.people))) { lost.textContent = `Did not load: ${[...bad, ...missing.filter(p => !p.people).map(p => p.name)].join(', ')}`; lost.hidden = false; }
+    if (shut && (s === 'failed' || (s === 'missing' && !part.people))) { load.lost = () => t('notLoaded', names([...bad, ...missing.filter(p => !p.people)])); lost.textContent = load.lost(); lost.hidden = false; }
     progress();
     for (const m of model.mixers) m.mixer.update(0);
     applyScene();
@@ -822,16 +863,16 @@ async function start() {
   if (load.standIn) (await import('./viewer/stand-in.js')).addStandIns(model);
   model.took = performance.now() - began;
   clearInterval(watch);
-  const gone = missing.filter(p => !p.people || Object.keys(model.stats.left).length).map(p => p.name);
+  const gone = missing.filter(p => !p.people || Object.keys(model.stats.left).length);
   await Promise.race([detail, pause(1500)]);           // the grain of the surfaces, so that it does not jump in later
   dirty = true;
   await Promise.race([new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))), pause(500)]);      // the whole model has been drawn once
-  if (!PARTS.some(p => p.tier && ['done', 'empty'].includes(model.loaded[p.id]))) await open('The model files did not load, so only the room list works. Reload the page to try again.', 3500);
-  else if (bad.length || gone.length) await open(`Left out, because the file did not load: ${[...bad, ...gone].join(', ')}. Reload the page to try again.`, 2000);
+  if (!PARTS.some(p => p.tier && ['done', 'empty'].includes(model.loaded[p.id]))) await open(() => t('allMissing'), 3500);
+  else if (bad.length || gone.length) await open(() => t('leftOut', names([...bad, ...gone])), 2000);
   else await open();
   await detail;
   loading = false;
   dirty = true;
 }
 
-start().catch(e => { console.error(e); fail('The model could not be opened. Reload the page to try again.'); });
+start().catch(e => { console.error(e); fail('broken'); });
